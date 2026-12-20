@@ -1,0 +1,19 @@
+{
+  "port": 8080,
+  "host": "0.0.0.0",
+  "agentToken": "change-me-intranet-secret-token",
+  "adminUsername": "admin",
+  "adminPassword": "Admin@2026",
+  "sessionSecret": "auto-generated-or-custom-hmac-secret-change-in-prod",
+  "retentionDays": 90,
+  "ai": {
+    "mode": "hybrid",
+    "llmEndpoint": "",
+    "llmApiKey": "",
+    "llmModel": "",
+    "workHoursStart": 8,
+    "workHoursEnd": 20,
+    "bulkCopyThresholdCount": 15,
+    "bulkCopyWindowMinutes": 10
+  }
+}

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>企业内网终端行为审计与 AI 分析系统</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- 登录页 -->
+  <div id="loginView" class="login-screen hidden">
+    <div class="login-card">
+      <div class="brand-badge">INTRANET ENDPOINT AUDIT</div>
+      <h1>内网终端行为审计平台</h1>
+      <p class="subtitle">自主研发 · 零第三方监控依赖 · AI 行为基线分析</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>管理员账号</label>
+          <input type="text" id="loginUser" value="admin" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label>密码</label>
+          <input type="password" id="loginPass" placeholder="请输入管理员密码" required autocomplete="current-password" />
+        </div>
+        <div id="loginError" class="error-msg hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">登录控制台</button>
+      </form>
+      <p class="hint-text">默认配置账号密码见 <code>server/server.config.json</code></p>
+    </div>
+  </div>
+
+  <!-- 主控制台 -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-dot"></div>
+        <div>
+          <div class="logo-title">终端行为审计</div>
+          <div class="logo-sub">Endpoint Audit &amp; AI</div>
+        </div>
+      </div>
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="overview">📊 安全总览</button>
+        <button class="nav-item" data-tab="devices">💻 客户机管理</button>
+        <button class="nav-item" data-tab="software">🧩 软件调用记录</button>
+        <button class="nav-item" data-tab="datamigration">📦 数据迁移追踪</button>
+        <button class="nav-item" data-tab="alerts">🚨 实时告警 <span id="alertBadge" class="badge-count hidden">0</span></button>
+        <button class="nav-item" data-tab="ai">🤖 AI 行为分析</button>
+        <button class="nav-item" data-tab="settings">⚙️ 系统与 AI 配置</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div id="currentUserLabel" class="user-pill">admin</div>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm">退出</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <h2 id="pageTitle">安全总览</h2>
+        <div class="topbar-actions">
+          <select id="globalDeviceFilter" class="select-input">
+            <option value="">全部客户机</option>
+          </select>
+          <select id="globalHoursFilter" class="select-input">
+            <option value="1">最近 1 小时</option>
+            <option value="24" selected>最近 24 小时</option>
+            <option value="72">最近 3 天</option>
+            <option value="168">最近 7 天</option>
+          </select>
+          <button id="refreshBtn" class="btn btn-secondary">🔄 刷新</button>
+        </div>
+      </header>
+
+      <!-- Tab: Overview -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">在线 / 接入客户机</div>
+            <div class="kpi-value" id="kpiDevices">0 / 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">24h 软件调用次数</div>
+            <div class="kpi-value" id="kpiSoftware">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">24h 数据迁移事件</div>
+            <div class="kpi-value" id="kpiData">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">24h U 盘接入</div>
+            <div class="kpi-value" id="kpiUsb">0</div>
+          </div>
+          <div class="kpi-card warn">
+            <div class="kpi-label">高风险终端 / 待处理告警</div>
+            <div class="kpi-value" id="kpiRisk">0 / 0</div>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <h3>24 小时全网软件与数据迁移趋势</h3>
+            <div id="trendChart" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <h3>高频调用软件 Top 8</h3>
+            <div id="topAppsChart" class="bar-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>最近高风险动态</h3>
+          <div id="overviewAlertsTable"></div>
+        </div>
+      </section>
+
+      <!-- Tab: Devices -->
+      <section id="tab-devices" class="tab-panel">
+        <div class="toolbar">
+          <input type="text" id="deviceSearch" class="text-input" placeholder="搜索主机名、用户名、IP、部门..." />
+        </div>
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>状态</th>
+                <th>主机名</th>
+                <th>当前用户</th>
+                <th>部门</th>
+                <th>内网 IP</th>
+                <th>操作系统</th>
+                <th>最后上报时间</th>
+                <th>AI 风险评分</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="devicesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: Software -->
+      <section id="tab-software" class="tab-panel">
+        <div class="toolbar">
+          <input type="text" id="softwareSearch" class="text-input" placeholder="过滤软件名、命令行或窗口标题..." />
+          <select id="softwareEventType" class="select-input">
+            <option value="">全部软件事件</option>
+            <option value="process_start">进程启动 (调用)</option>
+            <option value="window_focus">窗口停留时长</option>
+            <option value="process_stop">进程退出</option>
+          </select>
+          <button id="softwareSearchBtn" class="btn btn-primary">查询</button>
+        </div>
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>时间点 (本地)</th>
+                <th>主机名 / 用户</th>
+                <th>事件类型</th>
+                <th>软件名称</th>
+                <th>详细信息（路径 / 命令行 / 窗口标题）</th>
+              </tr>
+            </thead>
+            <tbody id="softwareBody"></tbody>
+          </table>
+          <div class="pagination-bar" id="softwarePagination"></div>
+        </div>
+      </section>
+
+      <!-- Tab: Data Migration -->
+      <section id="tab-datamigration" class="tab-panel">
+        <div class="toolbar">
+          <input type="text" id="dataSearch" class="text-input" placeholder="过滤文件名、目录路径或外连 IP..." />
+          <select id="dataEventType" class="select-input">
+            <option value="">全部迁移与外联事件</option>
+            <option value="file_transfer">文件创建/修改/迁移</option>
+            <option value="usb_event">USB 设备插拔</option>
+            <option value="net_transfer_spike">网络上行大流量突增</option>
+            <option value="net_connect">外部网络连接</option>
+          </select>
+          <button id="dataSearchBtn" class="btn btn-primary">查询</button>
+        </div>
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>时间点 (本地)</th>
+                <th>主机名 / 用户</th>
+                <th>类型 / 动作</th>
+                <th>目标路径 / 设备 / 外连地址</th>
+                <th>数据体积与详情</th>
+              </tr>
+            </thead>
+            <tbody id="dataBody"></tbody>
+          </table>
+          <div class="pagination-bar" id="dataPagination"></div>
+        </div>
+      </section>
+
+      <!-- Tab: Alerts -->
+      <section id="tab-alerts" class="tab-panel">
+        <div class="toolbar">
+          <select id="alertStatusFilter" class="select-input">
+            <option value="open">未处置告警</option>
+            <option value="">全部告警</option>
+            <option value="resolved">已处置</option>
+          </select>
+        </div>
+        <div class="card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>级别</th>
+                <th>发生时间</th>
+                <th>主机名 / 用户</th>
+                <th>告警标题</th>
+                <th>详情说明</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="alertsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab: AI Behavior Analysis -->
+      <section id="tab-ai" class="tab-panel">
+        <div class="toolbar">
+          <select id="aiTargetDevice" class="select-input">
+            <option value="">请选择要分析的客户机...</option>
+            <option value="__ALL__">🔍 全网所有在线/已接入客户机批量扫描</option>
+          </select>
+          <select id="aiHoursSelect" class="select-input">
+            <option value="24">分析过去 24 小时</option>
+            <option value="72">分析过去 3 天</option>
+            <option value="168">分析过去 7 天</option>
+          </select>
+          <button id="runAiBtn" class="btn btn-primary">🤖 生成 AI 行为分析报告</button>
+        </div>
+        <div id="aiStatusMsg" class="info-banner hidden"></div>
+        <div id="aiReportsContainer" class="reports-stack"></div>
+      </section>
+
+      <!-- Tab: Settings -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="card settings-card">
+          <h3>AI 行为分析引擎配置</h3>
+          <p class="hint-text">系统内置离线统计基线与泄密链关联引擎（无需外部网络即可运行）。如公司内网部署了 Ollama / vLLM / 大模型网关，可填写下方 OpenAI 兼容接口进行大模型深度语义研判。</p>
+          <form id="aiSettingsForm" class="settings-form">
+            <div class="form-group">
+              <label>分析模式</label>
+              <select id="cfgAiMode" class="select-input">
+                <option value="hybrid">混合模式（本地规则基线 + 大模型增强研判）</option>
+                <option value="local">纯本地模式（完全离线，仅内置 AI 行为算法）</option>
+                <option value="llm">大模型优先模式</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>OpenAI 兼容 API Endpoint（可选，如 http://127.0.0.1:11434/v1/chat/completions）</label>
+              <input type="text" id="cfgLlmEndpoint" class="text-input" placeholder="留空则使用纯本地内置智能引擎" />
+            </div>
+            <div class="two-col-grid">
+              <div class="form-group">
+                <label>模型名称（如 qwen2.5:14b / deepseek-chat）</label>
+                <input type="text" id="cfgLlmModel" class="text-input" />
+              </div>
+              <div class="form-group">
+                <label>API Key（内网 Ollama 可留空）</label>
+                <input type="password" id="cfgLlmKey" class="text-input" />
+              </div>
+            </div>
+            <div class="two-col-grid">
+              <div class="form-group">
+                <label>正常工作开始时间 (小时 0-23)</label>
+                <input type="number" id="cfgWorkStart" class="text-input" min="0" max="23" />
+              </div>
+              <div class="form-group">
+                <label>正常工作结束时间 (小时 0-23)</label>
+                <input type="number" id="cfgWorkEnd" class="text-input" min="0" max="23" />
+              </div>
+            </div>
+            <div class="two-col-grid">
+              <div class="form-group">
+                <label>批量拷贝判定时间窗口 (分钟)</label>
+                <input type="number" id="cfgBulkWin" class="text-input" min="1" max="120" />
+              </div>
+              <div class="form-group">
+                <label>窗口内触发告警的文件数阈值</label>
+                <input type="number" id="cfgBulkCnt" class="text-input" min="3" max="500" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">保存 AI 配置</button>
+            <span id="settingsSavedTip" class="saved-tip hidden">已保存！</span>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

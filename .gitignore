@@ -1,0 +1,21 @@
+# Runtime data
+.workbuddy/
+*.log
+*.log.1
+agent/device.id
+device.id
+offline_queue.jsonl
+server/data/
+*.db
+*.db-wal
+*.db-shm
+.session_secret
+
+# Node
+node_modules/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

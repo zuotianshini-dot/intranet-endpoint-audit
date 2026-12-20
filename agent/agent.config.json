@@ -1,0 +1,28 @@
+{
+  "serverUrl": "http://127.0.0.1:8080",
+  "agentToken": "change-me-intranet-secret-token",
+  "heartbeatIntervalSeconds": 30,
+  "flushIntervalSeconds": 5,
+  "snapshotPollSeconds": 3,
+  "activeWindowPollSeconds": 5,
+  "networkPollSeconds": 10,
+  "maxOfflineQueueMB": 100,
+  "monitorUserProfileDirs": true,
+  "extraWatchDirs": [],
+  "ignoreExtensions": [
+    ".tmp",
+    ".log",
+    ".etl",
+    ".ldb",
+    ".crdownload",
+    ".part"
+  ],
+  "ignorePathSubstrings": [
+    "\\AppData\\Local\\Temp",
+    "\\AppData\\Local\\Microsoft\\Windows",
+    "\\AppData\\Local\\Google\\Chrome\\User Data",
+    "\\AppData\\Local\\Microsoft\\Edge\\User Data",
+    "\\$Recycle.Bin",
+    "\\EndpointAuditAgent\\"
+  ]
+}
